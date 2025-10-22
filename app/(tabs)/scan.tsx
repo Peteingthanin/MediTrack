@@ -20,10 +20,10 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
 
   useEffect(() => {
-    if (!permission?.granted && permission?.canAskAgain) {
+    if (Platform.OS !== 'web' && permission && !permission.granted && permission.canAskAgain) {
       requestPermission();
     }
-  }, []);
+  }, [permission]);
 
   const handleBarcodeScan = ({ data }: { data: string }) => {
     if (!scanned) {
