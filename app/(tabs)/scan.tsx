@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,9 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Header } from '@/components/Header';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 
@@ -14,6 +16,22 @@ const QUICK_TEST_SCANS = ['MED001', 'EQP001', 'SUP001', 'MED002', 'EQP002', 'SUP
 
 export default function ScanScreen() {
   const [barcode, setBarcode] = useState('');
+  const [scanned, setScanned] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
+
+  useEffect(() => {
+    if (!permission?.granted && permission?.canAskAgain) {
+      requestPermission();
+    }
+  }, []);
+
+  const handleBarcodeScan = ({ data }: { data: string }) => {
+    if (!scanned) {
+      setScanned(true);
+      setBarcode(data);
+      setTimeout(() => setScanned(false), 2000);
+    }
+  };
 
   const handleSubmit = () => {
     if (barcode.trim()) {
@@ -26,18 +44,81 @@ export default function ScanScreen() {
     setBarcode(code);
   };
 
+  const renderCamera = () => {
+    if (Platform.OS === 'web') {
+      return (
+        <View style={styles.cameraPlaceholder}>
+          <IconSymbol name="camera.fill" size={80} color="#9CA3AF" />
+          <Text style={styles.cameraText}>Camera scanning not available on web</Text>
+          <Text style={styles.cameraSubtext}>Use manual entry or quick test scans below</Text>
+        </View>
+      );
+    }
+
+    if (!permission) {
+      return (
+        <View style={styles.cameraPlaceholder}>
+          <IconSymbol name="camera.fill" size={80} color="#9CA3AF" />
+          <Text style={styles.cameraText}>Loading camera...</Text>
+        </View>
+      );
+    }
+
+    if (!permission.granted) {
+      return (
+        <View style={styles.cameraPlaceholder}>
+          <IconSymbol name="camera.fill" size={80} color="#9CA3AF" />
+          <Text style={styles.cameraText}>Camera permission required</Text>
+          <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
+            <Text style={styles.permissionButtonText}>Grant Permission</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <CameraView
+          style={styles.camera}
+          facing="back"
+          onBarcodeScanned={handleBarcodeScan}
+          barcodeScannerSettings={{
+            barcodeTypes: [
+              'qr',
+              'pdf417',
+              'aztec',
+              'ean13',
+              'ean8',
+              'upc_e',
+              'datamatrix',
+              'code39',
+              'code93',
+              'itf14',
+              'codabar',
+              'code128',
+              'upc_a',
+            ],
+          }}
+        />
+        {scanned && (
+          <View style={styles.scanIndicator}>
+            <IconSymbol name="checkmark.circle.fill" size={40} color="#4ADE80" />
+            <Text style={styles.scanIndicatorText}>Scanned!</Text>
+          </View>
+        )}
+        <View style={styles.scanOverlay}>
+          <View style={styles.scanFrame} />
+        </View>
+      </>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <Header />
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.cameraContainer}>
-          <View style={styles.cameraPlaceholder}>
-            <IconSymbol name="camera.fill" size={80} color="#9CA3AF" />
-            <Text style={styles.cameraText}>Camera Not Active</Text>
-          </View>
-          <TouchableOpacity style={styles.cameraButton}>
-            <IconSymbol name="camera.fill" size={28} color="#FFFFFF" />
-          </TouchableOpacity>
+          {renderCamera()}
         </View>
 
         <View style={styles.manualEntryContainer}>
@@ -90,25 +171,73 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
+    overflow: 'hidden',
+  },
+  camera: {
+    width: '100%',
+    height: '100%',
   },
   cameraPlaceholder: {
     alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
   },
   cameraText: {
     color: '#9CA3AF',
     fontSize: 18,
     marginTop: 16,
+    textAlign: 'center',
   },
-  cameraButton: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
+  cameraSubtext: {
+    color: '#6B7280',
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  permissionButton: {
     backgroundColor: '#4F7FFF',
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    marginTop: 16,
+  },
+  permissionButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  scanOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  scanFrame: {
+    width: 250,
+    height: 250,
+    borderWidth: 3,
+    borderColor: '#4F7FFF',
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+  },
+  scanIndicator: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: [{ translateX: -50 }, { translateY: -50 }],
+    backgroundColor: 'rgba(31, 41, 55, 0.9)',
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+  },
+  scanIndicatorText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+    marginTop: 8,
   },
   manualEntryContainer: {
     backgroundColor: '#FFFFFF',
