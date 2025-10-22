@@ -1,80 +1,178 @@
-import { Image } from "expo-image";
-import { Platform, StyleSheet } from "react-native";
-
-import { HelloWave } from "@/components/HelloWave";
-import ParallaxScrollView from "@/components/ParallaxScrollView";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from 'react-native';
+import { Header } from '@/components/Header';
+import { useInventory } from '@/contexts/InventoryContext';
+import { IconSymbol } from '@/components/ui/IconSymbol';
+import { useRouter } from 'expo-router';
 
 export default function HomeScreen() {
+  const { checkedIn, checkedOut, lowStockCount } = useInventory();
+  const router = useRouter();
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: "#A1CEDC", dark: "#1D3D47" }}
-      headerImage={
-        <Image
-          source={require("@/assets/images/partial-react-logo.png")}
-          style={styles.reactLogo}
-        />
-      }
-    >
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Replit + Expo</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit{" "}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText>{" "}
-          to see changes. Press{" "}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: "cmd + d",
-              android: "cmd + m",
-              web: "F12",
-            })}
-          </ThemedText>{" "}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">
-            npm run reset-project
-          </ThemedText>{" "}
-          to get a fresh <ThemedText type="defaultSemiBold">app</ThemedText>{" "}
-          directory. This will move the current{" "}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{" "}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <Header />
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.statsContainer}>
+          <View style={[styles.statCard, styles.checkedInCard]}>
+            <Text style={styles.statNumber}>{checkedIn}</Text>
+            <Text style={styles.statLabel}>Items Checked In</Text>
+          </View>
+          <View style={[styles.statCard, styles.checkedOutCard]}>
+            <Text style={styles.statNumber}>{checkedOut}</Text>
+            <Text style={styles.statLabel}>Items Checked Out</Text>
+          </View>
+        </View>
+
+        {lowStockCount > 0 && (
+          <View style={styles.alertContainer}>
+            <View style={styles.alertContent}>
+              <IconSymbol name="exclamationmark.circle.fill" size={24} color="#DC2626" />
+              <View style={styles.alertText}>
+                <Text style={styles.alertTitle}>Low Stock Alert</Text>
+                <Text style={styles.alertDescription}>
+                  {lowStockCount} items below minimum quantity
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <TouchableOpacity
+          style={styles.quickActionButton}
+          onPress={() => router.push('/scan')}>
+          <View style={styles.quickActionLeft}>
+            <IconSymbol name="viewfinder" size={28} color="#FFFFFF" />
+            <View style={styles.quickActionText}>
+              <Text style={styles.quickActionTitle}>Start Scanning</Text>
+              <Text style={styles.quickActionSubtitle}>Check items in/out</Text>
+            </View>
+          </View>
+          <IconSymbol name="chevron.right" size={20} color="#FFFFFF" />
+        </TouchableOpacity>
+
+        <Text style={styles.sectionTitle}>Recent Activity</Text>
+        <View style={styles.emptyState}>
+          <IconSymbol name="clock" size={64} color="#D1D5DB" />
+          <Text style={styles.emptyStateText}>No recent activity</Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  content: {
+    flex: 1,
+    padding: 20,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: "absolute",
+  statsContainer: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 20,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 24,
+    minHeight: 120,
+    justifyContent: 'center',
+  },
+  checkedInCard: {
+    backgroundColor: '#4ADE80',
+  },
+  checkedOutCard: {
+    backgroundColor: '#FB923C',
+  },
+  statNumber: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    opacity: 0.95,
+  },
+  alertContainer: {
+    backgroundColor: '#FEE2E2',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 24,
+    borderLeftWidth: 4,
+    borderLeftColor: '#DC2626',
+  },
+  alertContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  alertText: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  alertTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#991B1B',
+    marginBottom: 2,
+  },
+  alertDescription: {
+    fontSize: 14,
+    color: '#991B1B',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+  quickActionButton: {
+    backgroundColor: '#4F7FFF',
+    borderRadius: 12,
+    padding: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  quickActionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  quickActionText: {
+    marginLeft: 16,
+  },
+  quickActionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 2,
+  },
+  quickActionSubtitle: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    opacity: 0.9,
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+  },
+  emptyStateText: {
+    fontSize: 16,
+    color: '#9CA3AF',
+    marginTop: 16,
   },
 });
